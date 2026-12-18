@@ -1,53 +1,48 @@
-
 package biblio;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
-class PrestamosTest {
+class ListaPrestamosTest {
 
-    @Mock
-    private Catalogo catalogo;
+    private ListaPrestamos lista;
 
-    @Mock
-    private Avisos avisos;
-
-    @InjectMocks
-    private Prestamos prestamos;
-
-    @Test
-    void prestarLibroDisponibleMarcaPrestadoEnviaAvisoYDevuelveTrue() {
-        String titulo = "El Quijote";
-        String correo = "alumno@ejemplo.com";
-        when(catalogo.estaDisponible(titulo)).thenReturn(true);
-
-        boolean resultado = prestamos.prestarLibro(titulo, correo);
-
-        assertTrue(resultado);
-        verify(catalogo).estaDisponible(titulo);
-        verify(catalogo).marcarPrestado(titulo);
-        verify(avisos).enviar(correo, "Has cogido el libro: " + titulo);
-        verifyNoMoreInteractions(catalogo, avisos);
+    @BeforeEach
+    void setUp() {
+        lista = new ListaPrestamos();
     }
 
     @Test
-    void prestarLibroNoDisponibleNoMarcaPrestadoNiEnviaAvisoYDevuelveFalse() {
-        String titulo = "El Quijote";
-        String correo = "alumno@ejemplo.com";
-        when(catalogo.estaDisponible(titulo)).thenReturn(false);
+    void listaNuevaEstaVaciaYPuedePrestar() {
+        assertEquals(0, lista.numeroLibros());
+        assertTrue(lista.puedePrestar());
+    }
 
-        boolean resultado = prestamos.prestarLibro(titulo, correo);
+    @Test
+    void permitePrestarHastaElMaximoYRechazaElCuarto() {
+        assertTrue(lista.prestar("Libro 1"));
+        assertTrue(lista.prestar("Libro 2"));
+        assertTrue(lista.prestar("Libro 3"));
 
-        assertFalse(resultado);
-        verify(catalogo).estaDisponible(titulo);
-        verify(catalogo, never()).marcarPrestado(anyString());
-        verifyNoInteractions(avisos);
+        assertEquals(3, lista.numeroLibros());
+        assertFalse(lista.puedePrestar());
+        assertFalse(lista.prestar("Libro 4"));
+        assertEquals(3, lista.numeroLibros());
+    }
+
+    @Test
+    void devolverReduceElNumeroYPermitePrestarDeNuevo() {
+        lista.prestar("Libro 1");
+        lista.prestar("Libro 2");
+        lista.prestar("Libro 3");
+
+        lista.devolver("Libro 2");
+
+        assertEquals(2, lista.numeroLibros());
+        assertTrue(lista.puedePrestar());
+        assertTrue(lista.prestar("Libro 4"));
+        assertEquals(3, lista.numeroLibros());
     }
 }
